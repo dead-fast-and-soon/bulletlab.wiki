@@ -1,7 +1,3 @@
-BULLETLAB is a bullet-hell game and tool for designing shmup patterns. Inspired by [BulletML](http://www.asahi-net.or.jp/~cs8k-cyu/bulletml/index_e.html).
-
-# Reference
-
 BULLETLAB parses bullet patterns using a JSON file.
 
 Most objects read by the parser are in the form of a JSON object with a single key, with the key identifying the type of object.
