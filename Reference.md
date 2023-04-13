@@ -188,7 +188,7 @@ Adds another pattern to be run alongside the pattern this action is in. Note tha
 {"pattern": < Pattern | string >}
 ```
 
-Uses the same syntax as a normal pattern if an object is provided (see: [[#patterns]]).
+Uses the same syntax as a normal pattern if an object is provided (see: [[Patterns|Reference#patterns]]).
 If a string is provided, uses a previously defined Pattern by identifier.
 
 #### Examples
