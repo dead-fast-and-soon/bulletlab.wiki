@@ -9,19 +9,25 @@ Patterns describe the actions of either a top-level entity (such as an enemy shi
 
 ```jsonc
 {"pattern": {
-	"id": "< string >",
-	"repeat": "< int | expr >",
-	"do": [ ... ]
+    "id": (string),
+    "params": (int),
+    "repeat": (int|expr),
+    "do": [ ... ]
 }}
 ```
 
 | Key | Default Value | Description |
 |---|---|---|
 | `id` | `"_"` | The identifier of the pattern. Other patterns or bullets can refer to this pattern by identifier later in the file.
-| `repeat` | `1` | The number of times to repeat the list of actions.
+| `params` | `0` | The number of parameters that will be provided to this pattern.
+| `repeat` | `1` | The number of times to repeat the list of actions. If -1, repeat infinitely.
 | `do` | `[]` | A list of action objects to perform.
 
-Node that all of the actions in the pattern will be performed per frame (including repeats) unless there is a `Wait` action. Keep this in mind when creating a pattern with large amounts of actions.
+If a pattern ID is provided, it can be used later in the file as a subpattern of other patterns.
+
+If a pattern has parameters, variables named `_1, _2, ...` will be provided for use in the expressions used in any action.
+
+Patterns will run as many actions in the `do` array as possible per frame (including repeats) until it reaches a [[wait|Reference#wait]] action. Keep this in mind when creating a pattern with large amounts of actions.
 
 #### Examples
 
@@ -73,7 +79,7 @@ If the parent to the pattern with this action is a Bullet, relative parameters a
 Wait for a specified amount of frames.
 
 ```jsonc
-{"wait": "< int | expr >"}
+{"wait": (int|expr)
 ```
 
 #### Examples
@@ -103,9 +109,9 @@ Fires a bullet. This will also set the `LAST` variable in future Fire actions to
 
 ```jsonc
 {"fire": {
-	"speed": "< float | expr >",
-	"angle": "< float | expr >",
-	"pattern": "< Pattern | string >"
+	"speed": (float|expr),
+	"angle": (float|expr),
+	"pattern": (Pattern|string|obj)
 }}
 ```
 
@@ -114,7 +120,7 @@ Fires a bullet. This will also set the `LAST` variable in future Fire actions to
 |---|---|---|
 | `speed` | `1` | The speed of the bullet (in pixels per frame).
 | `angle` | `0` | The angle or direction of the bullet (in degrees). `0` degrees is down.
-| `pattern` | `none` | A pattern to run as a subpattern of this bullet. Either a Pattern object or identifier of a previously defined Pattern.
+| `pattern` | `none` | A pattern to use as a subpattern of this bullet. (see: [[Patterns|Reference#subpattern]]
 
 #### Examples
 ```jsonc
@@ -139,53 +145,84 @@ Fires a bullet. This will also set the `LAST` variable in future Fire actions to
 ```
 ### Speed
 
-Sets the speed of a parent bullet. If the parent is a Pattern, this action does nothing.
+If used on a subpattern of a Bullet, sets the speed of the bullet.
+If used on a subpattern of a Pattern, sets the `LAST` variable used by other speed expressions. 
 
 ```jsonc
-// sets the speed over time
-{"speed": {"to": "< float | expr >", "in": "< float | expr >", "curve": "< float | expr >"}}
+// interpolates the speed
+{"speed": {"to": (float|expr), "in": (float|expr), "curve": (float|expr)}}
 
-// sets the speed instantly (equivalent to {"to": < float | expr >, "in": 0, "curve": 1.0})
-{"speed": "< float | expr >"}
+// sets the speed 
+{"speed": (float|expr)}  // equivalent to {"speed": {"to": (float|expr), "in": 0, "curve": 1.0}}
 ```
 
 #### Parameters
 | Key | Default Value | Description |
 |---|---|---|
-| `to` | required  | The target speed to set to.
+| `to` | required  | The target speed to set to (in pixels per frame).
 | `in` | `0` | The amount of frames to interpolate the speed to the target speed. If 0, sets the speed immediately.
 | `curve` | `1.0` | The curve to use for the interpolation. A value of 1.0 is linear. Uses the `ease()` function in Godot, see [this image](https://raw.githubusercontent.com/godotengine/godot-docs/master/img/ease_cheatsheet.png) for a visual of different curves.
 
 ### Angle
 
-Sets the angle of a parent bullet. If the parent is a Pattern, this action does nothing.
+If used on a subpattern of a Bullet, sets the angle of the bullet.
+If used on a subpattern of a Pattern, sets the `LAST` variable used by other angle expressions. 
 
 ```jsonc
-// sets the angle over time
-{"angle": {"to": "< float | expr >", "in": "< float | expr >", "curve": "< float | expr >"}}
+// interpolates the angle
+{"angle": {"to": (float|expr), "in": (float|expr), "curve": (float|expr)}}
 
-// sets the angle instantly (equivalent to {"to": < float | expr >, "in": 0, "curve": 1.0})
-{"angle": "< float | expr >"}
+// sets the angle 
+{"angle": (float|expr)}  // equivalent to {"angle": {"to": (float|expr), "in": 0, "curve": 1.0}}
 ```
 
 #### Parameters
 | Key | Default Value | Description |
 |---|---|---|
-| `to` | required  | The target angle to set to.
+| `to` | required  | The target angle to set to (in degrees).
 | `in` | `0` | The amount of frames to interpolate the angle to the target angle. If 0, sets the angle immediately.
 | `curve` | `1.0` | The curve to use for the interpolation. A value of 1.0 is linear. Uses the ease() function in Godot, see [this image](https://raw.githubusercontent.com/godotengine/godot-docs/master/img/ease_cheatsheet.png) for a visual of different curves.
 
-### Subpattern
-
-
-Adds another pattern to be run alongside the pattern this action is in. Note that the pattern will not wait until the subpattern is finished. All subpatterns run in parallel to the parent pattern.
-
+#### Examples
 ```jsonc
-{"pattern": < Pattern | string >}
+// fire a spiral pattern starting at 45 degrees
+{"pattern": {
+    "do": [
+        {"speed": 1},
+        {"angle": 45},
+        {"pattern": {
+            repeat: 36,
+            do: [
+                {"fire": {"angle": "LAST + 10"}},
+                {"wait": 5}
+            ]
+        }}
+    ]
+}}
 ```
 
-Uses the same syntax as a normal pattern if an object is provided (see: [[Patterns|Reference#patterns]]).
-If a string is provided, uses a previously defined Pattern by identifier.
+### Subpattern
+
+Adds another pattern to be run alongside the pattern this action is in.
+All subpatterns run in parallel to the parent pattern.
+
+```jsonc
+// use previously created named pattern by identifier
+{"pattern": <string>}
+
+// use previously created named pattern by identifier and define parameters
+{"pattern": {"id": <string>, "params": [ <arg_1>, <arg_2>, ... ]}}
+
+// create and use new pattern
+{"pattern": <Pattern>}
+```
+
+If a string is provided, retrieves a previously defined Pattern by identifier.
+
+If parameters are defined, the amount of parameters must match the value of `params` in the retrieved Pattern.
+
+If an object is provided, uses the same structure as a Pattern (see: [[Patterns|Reference#patterns]]).
+However, subpatterns cannot have an `id` or `params`
 
 #### Examples
 
