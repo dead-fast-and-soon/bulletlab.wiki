@@ -61,7 +61,7 @@ For some actions, additional variables are also given to use in expressions.
 
 #### `LAST`: Previous Value
 
-The `LAST` variable is provided to actions with a `speed` and `angle` parameter (ex. Fire, Angle, Speed).
+The `LAST` variable is provided to actions with a `speed` and `angle` parameter (ex. `{"fire": {}}`, `{"angle": {}}`, `{"speed": {}}`).
 In any pattern, the `LAST` variable starts 0 and is updated to the value of the next action that has a `speed` or `angle` parameter. This can allow for sequential bullet patterns.
 
 Note that `speed` and `angle` use different `LAST` variables.
